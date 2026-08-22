@@ -1,0 +1,49 @@
+name: Deploy production
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+concurrency:
+  group: vitals-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure SSH
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$HOST_KEY" > ~/.ssh/known_hosts
+      - name: Upload release
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          tar --exclude=.git --exclude=node_modules -czf /tmp/vitals-${GITHUB_SHA}.tar.gz .
+          scp -i ~/.ssh/deploy_key /tmp/vitals-${GITHUB_SHA}.tar.gz "${USER}@${HOST}:/tmp/vitals-${GITHUB_SHA}.tar.gz"
+      - name: Activate release
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "${USER}@${HOST}" "RELEASE_SHA=${GITHUB_SHA} bash -s" <<'REMOTE'
+          set -euo pipefail
+          release="/srv/vitals/releases/${RELEASE_SHA}"
+          mkdir -p "$release"
+          tar -xzf "/tmp/vitals-${RELEASE_SHA}.tar.gz" -C "$release"
+          ln -sfn /srv/vitals/shared/.env "$release/.env"
+          cd "$release"
+          docker compose build
+          docker compose up -d --remove-orphans
+          ln -sfn "$release" /srv/vitals/current
+          rm -f "/tmp/vitals-${RELEASE_SHA}.tar.gz"
+          curl --fail --retry 12 --retry-delay 5 http://127.0.0.1:3010/ >/dev/null
+          find /srv/vitals/releases -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -nr | tail -n +4 | cut -d' ' -f2- | xargs -r rm -rf
+          REMOTE

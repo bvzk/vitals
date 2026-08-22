@@ -1,0 +1,18 @@
+{
+  "name": "vitals",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "npm@10.9.3",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "build": "npm run build --workspace @vitals/core && npm run build --workspace @vitals/api && npm run build --workspace @vitals/web",
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev --workspace @vitals/api\" \"npm run dev --workspace @vitals/web\"",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run build --workspace @vitals/core && npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "typescript": "^5.9.2"
+  }
+}

@@ -1,0 +1,32 @@
+name: vitals
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vitals}
+      POSTGRES_USER: ${POSTGRES_USER:-vitals}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes: [vitals_db:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"], interval: 10s, timeout: 5s, retries: 5 }
+  api:
+    build: { context: ., target: api }
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Lisbon}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-vitals}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-vitals}
+    depends_on: { db: { condition: service_healthy } }
+  web:
+    build:
+      context: .
+      target: web
+      args: { API_INTERNAL_URL: http://api:4000 }
+    restart: unless-stopped
+    environment: { API_INTERNAL_URL: http://api:4000, PORT: 3000, HOSTNAME: 0.0.0.0 }
+    depends_on: [api]
+    ports: ["127.0.0.1:3010:3000"]
+volumes:
+  vitals_db:
