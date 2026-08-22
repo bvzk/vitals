@@ -9,7 +9,8 @@
     "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev --workspace @vitals/api\" \"npm run dev --workspace @vitals/web\"",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run build --workspace @vitals/core && npm run typecheck --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "security:secrets": "node scripts/check-secrets.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

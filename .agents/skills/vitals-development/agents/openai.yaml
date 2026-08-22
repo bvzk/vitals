@@ -1,0 +1,4 @@
+interface:
+  display_name: "Vitals Development"
+  short_description: "Safe development workflow for Vitals"
+  default_prompt: "Use $vitals-development to implement a Vitals change safely."

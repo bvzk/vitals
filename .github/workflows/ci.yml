@@ -8,9 +8,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate branch name
+        if: github.event_name == 'pull_request'
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: echo "$BRANCH_NAME" | grep -Eq '^(feature|fix|refactor|docs|test|chore|release|hotfix)/[a-z0-9][a-z0-9._-]*$'
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: npm run security:secrets
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
