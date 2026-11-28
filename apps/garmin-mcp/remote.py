@@ -17,6 +17,8 @@ class IntrospectionVerifier(TokenVerifier):
                           os.environ["MCP_INTROSPECTION_CLIENT_SECRET"]))
                 response.raise_for_status()
                 claims = response.json()
+            if not isinstance(claims, dict):
+                return None
             import time
             audience = claims.get("aud", [])
             if isinstance(audience, str):
@@ -32,7 +34,7 @@ class IntrospectionVerifier(TokenVerifier):
                 return None
             return AccessToken(token=token, client_id=claims.get("client_id", ""),
                                scopes=scopes, expires_at=int(expiry))
-        except (httpx.HTTPError, ValueError, TypeError, KeyError):
+        except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError):
             return None
 
 def build_server():
