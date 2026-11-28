@@ -1,0 +1,2 @@
+mcp>=1.12,<2
+garmin-connect-personal-api-python @ git+https://github.com/garmin/connect-personal-api-python.git@958ef5883ba3b74f1b27a5c00dafc4e96351e723
