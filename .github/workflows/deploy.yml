@@ -26,7 +26,7 @@ jobs:
           HOST: ${{ secrets.DEPLOY_HOST }}
           USER: ${{ secrets.DEPLOY_USER }}
         run: |
-          tar --exclude=.git --exclude=node_modules --exclude='.venv*' --exclude='__pycache__' --exclude='*.pyc' --exclude='.pytest_cache' --exclude='.ruff_cache' --exclude='.mypy_cache' --exclude='.env' --exclude='.env.*' --exclude='*bearer-token*' --exclude='./vitals' -czf /tmp/vitals-${GITHUB_SHA}.tar.gz .
+          tar --exclude=.git --exclude=node_modules --exclude='.venv*' --exclude='__pycache__' --exclude='*.pyc' --exclude='.pytest_cache' --exclude='.ruff_cache' --exclude='.mypy_cache' --exclude='.env' --exclude='.env.*' --exclude='*bearer-token*' --exclude='garmin-api-key' --exclude='connect-personal-api-key' --exclude='./vitals' -czf /tmp/vitals-${GITHUB_SHA}.tar.gz .
           scp -i ~/.ssh/deploy_key /tmp/vitals-${GITHUB_SHA}.tar.gz "${USER}@${HOST}:/tmp/vitals-${GITHUB_SHA}.tar.gz"
       - name: Activate release
         env:

@@ -114,6 +114,23 @@ class MetricTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result["mean"], 50)
             self.assertEqual(result["missing"], 3)
 
+    async def test_signed_weight_change_is_opt_in(self):
+        rows = [{"latestWeight": {"weightDelta": value}} for value in [-100, 0, 100]]
+        with patch(
+            "server.run_cli",
+            new_callable=AsyncMock,
+            return_value={"dailyWeightSummaries": rows},
+        ):
+            result = await summarize_health(
+                "weight",
+                "latestWeight.weightDelta",
+                "2026-01-01",
+                "2026-01-03",
+                include_negative=True,
+            )
+            self.assertEqual(result["count"], 3)
+            self.assertEqual(result["mean"], 0)
+
     async def test_comparison(self):
         with patch(
             "server.summarize_health",

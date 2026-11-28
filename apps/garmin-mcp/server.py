@@ -309,13 +309,19 @@ async def get_reference_data(
 
 
 async def summarize_health(
-    metric: Metric, field: str, start_date: str, end_date: str
+    metric: Metric,
+    field: str,
+    start_date: str,
+    end_date: str,
+    include_negative: bool = False,
 ) -> dict:
     """Aggregate a numeric field in its original units across returned records.
 
     Inspect get_health_data first to choose an exact dotted field path, e.g. totalSteps,
     values.overallStressLevel, heartRate.restingValue, latestWeight.weight or lastNightAvg.
-    Missing, null, boolean and negative sentinel values are excluded. count is measurements,
+    Missing, null and boolean values are excluded. Negative values are excluded by default
+    as Garmin sentinels. Set include_negative=True for signed fields such as weightDelta.
+    count is measurements,
     not days. sum is arithmetic only; do not interpret a sum of scores/rates as a health total.
     Activities require pagination and cannot be aggregated here. No interpolation is performed.
     """
@@ -335,7 +341,11 @@ async def summarize_health(
         value = row
         for part in field.split("."):
             value = value.get(part) if isinstance(value, dict) else None
-        if type(value) in (int, float) and math.isfinite(value) and value >= 0:
+        if (
+            type(value) in (int, float)
+            and math.isfinite(value)
+            and (include_negative or value >= 0)
+        ):
             values.append(value)
     return {
         "metric": metric,
@@ -363,17 +373,23 @@ async def compare_health_periods(
     end_date: str,
     comparison_start: str,
     comparison_end: str,
+    include_negative: bool = False,
 ) -> dict:
     """Compare means of one numeric field across explicit inclusive date ranges.
 
     Absolute and percentage changes are current period minus comparison period. Null means
     no data or a zero comparison mean. Counts expose different measurement coverage.
+    Set include_negative=True only for signed fields such as weightDelta.
     """
     # Validate both periods before contacting Garmin.
     validate_range(start_date, end_date)
     validate_range(comparison_start, comparison_end)
-    current = await summarize_health(metric, field, start_date, end_date)
-    previous = await summarize_health(metric, field, comparison_start, comparison_end)
+    current = await summarize_health(
+        metric, field, start_date, end_date, include_negative
+    )
+    previous = await summarize_health(
+        metric, field, comparison_start, comparison_end, include_negative
+    )
     delta = (
         current["mean"] - previous["mean"]
         if current["mean"] is not None and previous["mean"] is not None

@@ -20,3 +20,5 @@ coverage
 vitals/
 **/.ruff_cache
 **/.mypy_cache
+**/garmin-api-key
+**/connect-personal-api-key
