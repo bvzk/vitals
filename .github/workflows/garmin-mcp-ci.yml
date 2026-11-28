@@ -1,0 +1,28 @@
+name: Garmin MCP CI
+
+on:
+  push:
+    branches: [feat/garmin-personal-mcp, feat/garmin-mcp-remote]
+    paths: ["apps/garmin-mcp/**", ".github/workflows/garmin-mcp-ci.yml"]
+  pull_request:
+    paths: ["apps/garmin-mcp/**", ".github/workflows/garmin-mcp-ci.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: apps/garmin-mcp/requirements.txt
+      - name: Install dependencies
+        run: python -m pip install -r apps/garmin-mcp/requirements.txt
+      - name: Run synthetic unit tests
+        run: python -m unittest discover -s apps/garmin-mcp -p 'test_*.py' -v
+      - name: Validate Docker build
+        run: docker build -f apps/garmin-mcp/Dockerfile.remote -t vitals/garmin-mcp:ci apps/garmin-mcp
