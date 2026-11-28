@@ -51,7 +51,9 @@ def build_server():
                   token_verifier=IntrospectionVerifier(),
                   auth=AuthSettings(issuer_url=os.environ["MCP_ISSUER_URL"],
                                     resource_server_url=os.environ["MCP_RESOURCE_URL"],
-                                    required_scopes=["health:read"]))
+                                    required_scopes=["health:read"],
+                                    # Audience is strictly validated in IntrospectionVerifier.
+                                    validate_token_resource=False))
     app.tool()(get_hrv)
     app.tool()(get_sleep)
     return app
