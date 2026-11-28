@@ -1,0 +1,32 @@
+# Opt in only after Auth0 and the shared secrets are ready.
+services:
+  garmin-mcp:
+    build:
+      context: ./apps/garmin-mcp
+      dockerfile: Dockerfile.remote
+    restart: unless-stopped
+    init: true
+    env_file:
+      - ${GARMIN_MCP_ENV_FILE:-/srv/vitals/shared/garmin-mcp.env}
+    environment:
+      APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Lisbon}
+      GARMIN_API_KEY_FILE: /run/secrets/garmin_api_key
+      GARMIN_TOKEN_CACHE_FILE: /tmp/garmin-bearer-token.json
+    secrets: [garmin_api_key]
+    ports: ["127.0.0.1:8010:8000"]
+    read_only: true
+    tmpfs: ["/tmp:uid=10001,gid=10001,mode=0700,size=16m"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/.well-known/oauth-protected-resource/mcp', timeout=5).read()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+secrets:
+  garmin_api_key:
+    file: ${GARMIN_API_KEY_FILE_HOST:-/srv/vitals/shared/garmin-api-key}

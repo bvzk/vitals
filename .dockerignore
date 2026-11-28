@@ -6,3 +6,17 @@ node_modules
 **/dist
 .env*
 *.log
+
+# Python environments, credentials, caches and nested checkout
+.venv*
+**/.venv*
+**/__pycache__
+**/*.pyc
+.pytest_cache
+**/.config/garmin
+**/*bearer-token*
+vitals/
+**/.ruff_cache
+**/.mypy_cache
+**/garmin-api-key
+**/connect-personal-api-key
