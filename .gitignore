@@ -8,3 +8,15 @@ coverage
 *.log
 *.tsbuildinfo
 .DS_Store
+
+# Python environments, credentials, caches and nested checkout
+.venv*
+**/.venv*
+**/__pycache__
+**/*.pyc
+.pytest_cache
+**/.config/garmin
+**/*bearer-token*
+vitals/
+**/.ruff_cache
+**/.mypy_cache

@@ -26,7 +26,7 @@ jobs:
           HOST: ${{ secrets.DEPLOY_HOST }}
           USER: ${{ secrets.DEPLOY_USER }}
         run: |
-          tar --exclude=.git --exclude=node_modules -czf /tmp/vitals-${GITHUB_SHA}.tar.gz .
+          tar --exclude=.git --exclude=node_modules --exclude='.venv*' --exclude='__pycache__' --exclude='*.pyc' --exclude='.pytest_cache' --exclude='.ruff_cache' --exclude='.mypy_cache' --exclude='.env' --exclude='.env.*' --exclude='*bearer-token*' --exclude='./vitals' -czf /tmp/vitals-${GITHUB_SHA}.tar.gz .
           scp -i ~/.ssh/deploy_key /tmp/vitals-${GITHUB_SHA}.tar.gz "${USER}@${HOST}:/tmp/vitals-${GITHUB_SHA}.tar.gz"
       - name: Activate release
         env:
@@ -40,10 +40,19 @@ jobs:
           tar -xzf "/tmp/vitals-${RELEASE_SHA}.tar.gz" -C "$release"
           ln -sfn /srv/vitals/shared/.env "$release/.env"
           cd "$release"
-          docker compose build
-          docker compose up -d --remove-orphans
+          compose=(docker compose)
+          if [[ -f /srv/vitals/shared/garmin-mcp.env ]]; then
+            compose+=(-f docker-compose.yml -f docker-compose.garmin.yml)
+          fi
+          "${compose[@]}" build
+          "${compose[@]}" up -d --remove-orphans
+          if [[ -f /srv/vitals/shared/garmin-mcp.env ]]; then
+            curl --fail --retry 12 --retry-all-errors --retry-delay 5 http://127.0.0.1:8010/.well-known/oauth-protected-resource/mcp >/dev/null
+            status=$(curl --silent --output /dev/null --write-out '%{http_code}' -X POST http://127.0.0.1:8010/mcp)
+            [[ "$status" == 401 ]]
+          fi
+          curl --fail --retry 12 --retry-all-errors --retry-delay 5 http://127.0.0.1:3010/ >/dev/null
           ln -sfn "$release" /srv/vitals/current
           rm -f "/tmp/vitals-${RELEASE_SHA}.tar.gz"
-          curl --fail --retry 12 --retry-all-errors --retry-delay 5 http://127.0.0.1:3010/ >/dev/null
           find /srv/vitals/releases -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -nr | tail -n +4 | cut -d' ' -f2- | xargs -r rm -rf
           REMOTE

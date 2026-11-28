@@ -2,10 +2,10 @@ name: Garmin MCP CI
 
 on:
   push:
-    branches: [feat/garmin-personal-mcp, feat/garmin-mcp-remote]
-    paths: ["apps/garmin-mcp/**", ".github/workflows/garmin-mcp-ci.yml"]
+    branches: [main, "feat/garmin-**"]
+    paths: ["apps/garmin-mcp/**", "docker-compose*.yml", "deploy/nginx/**", ".github/workflows/garmin-mcp-ci.yml"]
   pull_request:
-    paths: ["apps/garmin-mcp/**", ".github/workflows/garmin-mcp-ci.yml"]
+    paths: ["apps/garmin-mcp/**", "docker-compose*.yml", "deploy/nginx/**", ".github/workflows/garmin-mcp-ci.yml"]
 
 permissions:
   contents: read
@@ -24,5 +24,10 @@ jobs:
         run: python -m pip install -r apps/garmin-mcp/requirements.txt
       - name: Run synthetic unit tests
         run: python -m unittest discover -s apps/garmin-mcp -p 'test_*.py' -v
+      - name: Validate Compose override with synthetic secrets
+        run: |
+          cp apps/garmin-mcp/.env.example /tmp/garmin-mcp-ci.env
+          printf 'synthetic-only' > /tmp/garmin-api-key
+          POSTGRES_PASSWORD=ci-placeholder GARMIN_MCP_ENV_FILE=/tmp/garmin-mcp-ci.env GARMIN_API_KEY_FILE_HOST=/tmp/garmin-api-key docker compose -f docker-compose.yml -f docker-compose.garmin.yml config --quiet
       - name: Validate Docker build
         run: docker build -f apps/garmin-mcp/Dockerfile.remote -t vitals/garmin-mcp:ci apps/garmin-mcp
