@@ -2,17 +2,17 @@
 
 ## Deployment state
 
-As of November 28, 2026, PRs #1 and #2 are merged, but production only serves the dashboard. This follow-up adds authenticated HTTP, broader Garmin coverage and an opt-in Compose service. No new merge, production deployment or Nginx reload is authorized until the owner approves it.
+PR #3 was merged and deployed on November 28, 2026 at `afd73a754739d7d05e0a305f3594530ef810bba4`. Production serves the dashboard and authenticated Garmin MCP on the existing VPS. Current and historical reads through the ChatGPT connection have succeeded. New merges and code deployments still require the owner's approval.
 
-Auth0 setup is complete for the personal Google identity. The API identifier is `https://vitals.bvzk.io/mcp`, signing is RS256, RBAC is enabled, and only the owner has `health:read`. ChatGPT is manually imported from its official CIMD. Its delegated grant has only `health:read`; client and anonymous grants are absent. API machine-to-machine access is disabled. Access tokens expire after 900 seconds, and offline refresh is enabled. The tenant publishes S256 PKCE, CIMD and issuer identification metadata. Resource parameter compatibility is enabled. Open dynamic registration remains disabled.
+Auth0 setup is complete for the personal Google identity. The API identifier is `https://vitals.bvzk.io/mcp`, signing is RS256, RBAC is enabled, and only the owner has `health:read`. ChatGPT uses the Vitals MCP regular web application through User-Defined OAuth Client registration and `client_secret_post`, which avoids the Enterprise-only private-key authentication used by the previous CIMD client. Its delegated grant has only `health:read`; client and anonymous grants are absent. The old CIMD grant has been revoked. API machine-to-machine access is disabled. Access tokens expire after 900 seconds, and offline refresh is enabled. The tenant publishes S256 PKCE, CIMD and issuer identification metadata. Resource parameter compatibility is enabled. Open dynamic registration remains disabled.
 
-Local tests and official MCP client transport verification use synthetic JWTs. Live Garmin reads have verified the requested metric categories, including historical activities and VO2 Max. A complete ChatGPT authorization-code flow and remote health read remain pending deployment approval. Protocol tests alone do not establish a successful ChatGPT connection.
+Local tests and official MCP client transport verification use synthetic JWTs. Live Garmin reads have verified the requested metric categories, including historical activities and VO2 Max. On November 29, the owner's own Google OAuth client replaced Auth0 development keys, a fresh Google login returned the same owner identity, and authenticated ChatGPT tool calls returned current steps and historical HRV records. Anonymous HTTP requests returned `401`. The replacement connection was verified again after removing old CIMD access. See [the OAuth lifetime audit](GARMIN-OAUTH-LIFETIME.md) for the completed cutover and remaining Google publication steps.
 
 ## Authentication decisions
 
 Use Auth0 rather than implementing an authorization server inside Vitals. The existing tenant already supports the required discovery and PKCE flow. RS256 JWT verification uses the issuer's fixed HTTPS JWKS endpoint. This replaces RFC 7662 introspection and removes the need for an introspection URL, client secret or network round trip on each request.
 
-Every MCP request must have a valid signature, exact issuer, audience `https://vitals.bvzk.io/mcp`, expiry, issued-at time, exact owner `sub`, an approved ChatGPT `azp`, and `health:read`. The configured client allowlist contains only the imported ChatGPT client's internal ID and its official external CIMD URL, to accept the provider's client representation. It is not an allowlist of arbitrary OpenAI clients. The verifier returns the validated resource to the MCP SDK for a second resource check.
+Every MCP request must have a valid signature, exact issuer, audience `https://vitals.bvzk.io/mcp`, expiry, issued-at time, exact owner `sub`, an approved ChatGPT `azp`, and `health:read`. The configured client allowlist contains only the replacement Auth0 client ID `T3vGIsd54ycSIDVClnV7TGXYob1FgZK6`. The previous CIMD internal ID and external URL are no longer accepted. The verifier returns the validated resource to the MCP SDK for a second resource check.
 
 JWKS cache lifetime is five minutes. An unknown key can trigger a refresh, with a minimum 30 seconds between refresh attempts. A rotation may briefly reject tokens until that interval passes. Expired cache entries fail closed during an issuer outage. JWT revocation is not immediate; a previously issued access token can remain valid for its remaining 15-minute lifetime. Remove access at once by stopping the MCP container or changing the configured owner/client and restarting it.
 
@@ -29,7 +29,7 @@ The owner has approved staging the Garmin key over SSH on the existing VPS. Neit
 /srv/vitals/shared/garmin-mcp.env   # existing deployment user/group, mode 0600
 ```
 
-The environment file contains the four variables in `apps/garmin-mcp/.env.example`. Use the exact Auth0 user ID, not an email. `MCP_ALLOWED_CLIENT_IDS` is a comma-separated list of the imported ChatGPT client's internal and external identifiers. Never paste access tokens, key contents or the environment file into logs, pull requests or chat.
+The environment file contains the four variables in `apps/garmin-mcp/.env.example`. Use the exact Auth0 user ID, not an email. `MCP_ALLOWED_CLIENT_IDS` contains only the replacement client ID listed above. Never paste access tokens, key contents or the environment file into logs, pull requests or chat.
 
 Compose mounts the key read-only at `/run/secrets/garmin_api_key`. The SDK bearer cache lives in the container's private `/tmp` tmpfs and refreshes using the key after restarts. No health records persist. The container runs as UID 10001, with a read-only root filesystem, dropped capabilities, process/memory limits and loopback port `127.0.0.1:8010`. The Mac is not part of this runtime.
 
@@ -49,9 +49,9 @@ Do not execute these production steps until the owner approves merging and deplo
 
 ## Connect ChatGPT
 
-Use the personal ChatGPT account. Open its custom MCP app configuration, enable developer mode if required by the account, and create an app with URL `https://vitals.bvzk.io/mcp` and OAuth authentication. Select CIMD if registration choices are shown. No Garmin key or Auth0 client secret belongs in ChatGPT.
+Use the personal ChatGPT account. Open its custom MCP app configuration and create an app with URL `https://vitals.bvzk.io/mcp` and OAuth authentication. In advanced settings select User-Defined OAuth Client and `client_secret_post`. The owner must enter the Client ID and Client Secret from the Auth0 Vitals MCP application directly in ChatGPT. Do not use the Google OAuth client credentials here. The Garmin key never belongs in ChatGPT.
 
-Verify ChatGPT shows `https://chatgpt.com/oauth/client.json` as client metadata and the stable callback noted above. If it shows callback-specific URLs, stop and check the tenant's issuer identification metadata before changing any allowlist. Sign in with the owner's personal Google identity and consent to read access. Auth0's RBAC and MCP's exact subject check reject other identities.
+Verify the callback is `https://chatgpt.com/connector_platform_oauth_redirect` and matches the Auth0 application allowlist exactly. Base scopes are `health:read offline_access`; OIDC scopes are limited to `openid profile email offline_access`. Sign in with the owner's personal Google identity. Auth0's RBAC and MCP's exact subject check reject other identities. The Google OAuth client stays upstream of Auth0 and is not the MCP client.
 
 Test prompts:
 

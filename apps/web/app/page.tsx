@@ -77,6 +77,6 @@ export default async function Dashboard() {
         </div>
       </article>
     </div>
-    <footer><span>Vitals v0.1 · Demo data</span><span>Track nothing twice.</span></footer>
+    <footer><span>Vitals v0.1 · Demo data</span><a href="/privacy">Garmin MCP privacy notice</a><span>Track nothing twice.</span></footer>
   </main>;
 }
