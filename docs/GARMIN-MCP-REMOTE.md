@@ -2,11 +2,11 @@
 
 ## Deployment state
 
-As of November 28, 2026, PRs #1 and #2 are merged, but production only serves the dashboard. This follow-up adds authenticated HTTP, broader Garmin coverage and an opt-in Compose service. No new merge, production deployment or Nginx reload is authorized until the owner approves it.
+PR #3 was merged and deployed on November 28, 2026 at `afd73a754739d7d05e0a305f3594530ef810bba4`. Production serves the dashboard and authenticated Garmin MCP on the existing VPS. Current and historical reads through the ChatGPT connection have succeeded. New merges and code deployments still require the owner's approval.
 
 Auth0 setup is complete for the personal Google identity. The API identifier is `https://vitals.bvzk.io/mcp`, signing is RS256, RBAC is enabled, and only the owner has `health:read`. ChatGPT is manually imported from its official CIMD. Its delegated grant has only `health:read`; client and anonymous grants are absent. API machine-to-machine access is disabled. Access tokens expire after 900 seconds, and offline refresh is enabled. The tenant publishes S256 PKCE, CIMD and issuer identification metadata. Resource parameter compatibility is enabled. Open dynamic registration remains disabled.
 
-Local tests and official MCP client transport verification use synthetic JWTs. Live Garmin reads have verified the requested metric categories, including historical activities and VO2 Max. A complete ChatGPT authorization-code flow and remote health read remain pending deployment approval. Protocol tests alone do not establish a successful ChatGPT connection.
+Local tests and official MCP client transport verification use synthetic JWTs. Live Garmin reads have verified the requested metric categories, including historical activities and VO2 Max. On November 29, the owner's own Google OAuth client replaced Auth0 development keys, a fresh Google login returned the same owner identity, and authenticated ChatGPT tool calls returned current steps and historical HRV records. Anonymous HTTP requests returned `401`. See [the OAuth lifetime audit](GARMIN-OAUTH-LIFETIME.md) for the remaining CIMD migration and publication steps.
 
 ## Authentication decisions
 
