@@ -8,9 +8,9 @@ the team subscription is Free, $0, with 25,000 monthly active users. standard Go
 
 the imported ChatGPT CIMD client uses `private_key_jwt`. the dashboard labels this Enterprise, and [Auth0's CIMD documentation](https://auth0.com/blog/registering-mcp-clients-with-cimd-in-auth0/) explicitly requires Enterprise for confidential CIMD clients using that method. Auth for MCP itself is available on all plans. the authentication method is the dependency to remove.
 
-## Prepared Free-compatible replacement
+## Active Free-compatible replacement
 
-the existing Vitals MCP regular web application is prepared for ChatGPT's User-Defined OAuth Client registration. its public client ID is `T3vGIsd54ycSIDVClnV7TGXYob1FgZK6`. its secret must be copied directly from Auth0 to ChatGPT by the owner, never through chat, source control, application logs or the VPS environment.
+the existing Vitals MCP regular web application is active through ChatGPT's User-Defined OAuth Client registration. the connected plugin is Vitals Garmin Personal Auth0. its public client ID is `T3vGIsd54ycSIDVClnV7TGXYob1FgZK6`. its secret must be copied directly from Auth0 to ChatGPT by the owner, never through chat, source control, application logs or the VPS environment.
 
 - token endpoint authentication is `client_secret_post`.
 - the sole callback is `https://chatgpt.com/connector_platform_oauth_redirect`.
@@ -22,7 +22,7 @@ the existing Vitals MCP regular web application is prepared for ChatGPT's User-D
 
 these are authentication lifetimes, not a service subscription expiry. a year still requires a fresh sign-in. 90 days without a refresh also requires a fresh sign-in. token rotation does not extend the absolute lifetime. [Auth0 refresh lifetime behavior](https://support.auth0.com/center/s/article/Clarifying-Refresh-Token-Rotation-in-Auth0).
 
-the VPS migration allowlist temporarily accepts both the original CIMD client and the replacement client. the exact owner subject, issuer, audience, RS256 signature and `health:read` checks are unchanged. remove the original CIMD client IDs from the allowlist and revoke its authorization after a successful live read and refresh using the replacement. retain the protected environment backup for rollback. never remove the working connection before the replacement succeeds.
+the VPS allowlist now accepts only the replacement client. the exact owner subject, issuer, audience, RS256 signature and `health:read` checks are unchanged. the old CIMD API client grant has been revoked. the original Vitals Garmin plugin and the failed Vitals Garmin Personal plugin are absent from the installed list. retain the protected environment backup for rollback; restoring old settings alone does not restore the revoked grant.
 
 ## Google OAuth
 
@@ -34,6 +34,6 @@ the console currently disables Publish app until Branding is complete. the home 
 
 ## Completion checks
 
-the replacement is not complete until the owner enters its credentials in the prepared ChatGPT form, creates/connects the app, and a live tool call succeeds. verify both current and historic data, an authenticated refresh after an access token expires, and an anonymous `401`. then remove the old CIMD allowlist entries and revoke its grant. do not claim an actual post-trial test before the trial ends; current evidence is the provider's published entitlements and the configured authentication method.
+the owner entered Auth0 credentials and completed login. live ChatGPT calls through Vitals Garmin Personal Auth0 returned one current steps record and three historical HRV records. both calls succeeded again after removing old CIMD allowlist entries, revoking its API grant and recreating only the MCP container. anonymous MCP returned `401` and the container remained healthy. the evidence chat is https://chatgpt.com/c/6b0c06cc-ca88-83eb-bf14-b095f5f4c11a . a separate refresh-token exchange after access-token expiry has not yet been verified. do not claim an actual post-trial test before the trial ends; current evidence is the provider's published entitlements and the configured authentication method.
 
 the VPS container was healthy with restart policy `unless-stopped` during this audit. no Mac process, local OAuth secret or tunnel is part of the serving path.
